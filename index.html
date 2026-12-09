@@ -1,5 +1,5 @@
 <!doctype html><html lang="en-GB"><head><meta charset="utf-8"><title>P&amp;W wedding menu</title>
-<meta name="claude:search" content="Wedding menu chooser for family. Pick one or two plated starters and mains plus a vegetarian option for each, and one dessert, start from a themed menu or mix and match, see a wedding cost estimate, then copy your choices to send back.">
+<meta name="claude:search" content="Wedding menu chooser for family. Pick up to two plated starters and mains, and one dessert, start from a themed menu or mix and match, see a wedding cost estimate, then copy your choices to send back.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Karla:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -13,10 +13,10 @@ label{display:flex;gap:10px;background:var(--s);border:1px solid var(--l);border
 .f{width:100%;box-sizing:border-box;background:var(--s);border:1px solid var(--l);border-radius:8px;padding:10px;margin-bottom:8px}.go{background:var(--g);color:var(--on);font-weight:700}:focus-visible{outline:3px solid var(--b)}textarea.f{font:14px/1.4 Karla,sans-serif;color:var(--t)}
 #e label{justify-content:space-between;align-items:center}#e input{width:6em;background:var(--bg);border:1px solid var(--l);border-radius:6px;padding:4px 8px}#r div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--l)}#r div:last-child{font-weight:700;font-size:1.2rem}
 </style></head><body><main>
-<h1>Help us choose our wedding menu</h1><p>P&amp;W, Tuesday 25 May 2027 at Quantock Lakes. For starters and mains, pick one or two dishes plus one vegetarian (V) dish. For dessert, pick one.</p>
+<h1>Help us choose our wedding menu</h1><p>P&amp;W, Tuesday 25 May 2027 at Quantock Lakes. Pick up to two starters, up to two mains and one dessert.</p>
 <h2>Start with a menu idea</h2><p>Tap one to fill in its dishes, then swap anything you like.</p><div id="t"></div>
 <div id="c"></div>
-<h2>Cost estimator</h2><p>Updates with your picks. A choice fee applies to a course only when two dishes without a (V) are selected. Drinks are not included.</p>
+<h2>Cost estimator</h2><p>Updates with your picks. A choice fee applies to a course only when two dishes are selected. Drinks are not included.</p>
 <div id="e"></div><div id="r" aria-live="polite"></div>
 <h2>Send us your picks</h2><input class="f" id="n" placeholder="Your name" aria-label="Your name"><input class="f" id="a" placeholder="Allergies or dietary needs" aria-label="Allergies or dietary needs">
 <button class="go" id="go">Copy my choices</button><p id="st" role="status">Then paste them into a message to us. Nothing is sent automatically.</p><textarea class="f" id="o" rows="10" readonly hidden aria-label="Your choices"></textarea>
@@ -26,24 +26,24 @@ const D={"c": {"Starter": [["Watercress salad and mulled wine poached pear with 
 const boxes={};
 const V=new Set(Object.values(D.c).flat().filter(x=>x[1]).map(x=>x[0])),mark=x=>V.has(x)?x+' (V)':x;
 for(const c in D.c)D.c[c]=D.c[c].map(([x,v])=>[mark(x),v]).sort((a,b)=>a[0].localeCompare(b[0]));
-for(const [name,m] of D.t){m.Starter=m.Starter.map(mark);m.Main=m.Main.map(mark);m.Dessert=[mark(m.Dessert[name.startsWith('Asian')?2:0])]}
+for(const [name,m] of D.t){m.Starter=(name.startsWith('Asian')?[m.Starter[0],m.Starter[2]]:m.Starter.slice(0,2)).map(mark);m.Main=m.Main.slice(0,2).map(mark);m.Dessert=[mark(m.Dessert[name.startsWith('Asian')?2:0])]}
 for(const [c,list] of Object.entries(D.c)){const s=el('section');const d=c=='Dessert';s.append(el('h2',d?c:c+'s'));const count=el('p');s.append(count);boxes[c]=[];
 {for(const [name,veg] of list){const l=el('label'),i=el('input');i.type=d?'radio':'checkbox';i.name=c;i.value=name;i.dataset.v=veg;i.onchange=update;l.append(i,el('span',name));s.append(l);boxes[c].push(i)}}
 boxes[c].count=count;$('c').append(s)}
 function picked(c){return boxes[c].filter(i=>i.checked).map(i=>i.value)}
 function num(c,v){return boxes[c].filter(i=>i.checked&&i.dataset.v==v).length}
-function update(){for(const c in boxes){if(c=='Dessert'){boxes[c].count.textContent=picked(c).length+' of 1 chosen. (V) marks a vegetarian option.';continue}const a=num(c,0),b=num(c,1);boxes[c].count.textContent=a+' of 1 to 2 other dishes and '+b+' of 1 (V) dish chosen';boxes[c].forEach(i=>i.disabled=!i.checked&&(i.dataset.v==1?b>=1:a>=2))}$('o').hidden=true}
+function update(){for(const c in boxes){if(c=='Dessert'){boxes[c].count.textContent=picked(c).length+' of 1 chosen. (V) marks a vegetarian option.';continue}const a=picked(c).length;boxes[c].count.textContent=a+' of 2 chosen. (V) marks a vegetarian option.';boxes[c].forEach(i=>i.disabled=!i.checked&&a>=2)}$('o').hidden=true}
 for(const [name,m] of D.t){const b=el('button',name);b.onclick=()=>{for(const c in boxes)boxes[c].forEach(i=>i.checked=m[c].includes(i.value));update();$('st').textContent=name+' filled in. Scroll down to adjust.'};$('t').append(b)}
 const clr=el('button','Clear all');clr.onclick=()=>{for(const c in boxes)boxes[c].forEach(i=>i.checked=false);update()};$('t').append(clr);
 $('go').onclick=async()=>{const name=$('n').value.trim();if(!name){$('st').textContent='Add your name first.';$('n').focus();return}
-const miss=Object.keys(boxes).filter(c=>c=='Dessert'?picked(c).length!=1:num(c,0)<1||num(c,1)!=1);if(miss.length){$('o').hidden=true;$('st').textContent='Please check: '+miss.join(', ')+'. Starters and mains need 1 or 2 other dishes and 1 (V) dish. Dessert needs 1.';return}
+const miss=Object.keys(boxes).filter(c=>!picked(c).length);if(miss.length){$('o').hidden=true;$('st').textContent='Please check: '+miss.join(', ')+'. Pick 1 or 2 starters, 1 or 2 mains and 1 dessert.';return}
 const text='Wedding menu picks from '+name+'\n'+Object.keys(boxes).map(c=>'\n'+c+':\n'+(picked(c).map(x=>'- '+x).join('\n'))).join('\n')+'\n\nAllergies or dietary needs: '+($('a').value.trim()||'None given');
 const o=$('o');o.value=text;o.hidden=false;try{await navigator.clipboard.writeText(text);$('st').textContent='Copied. Paste it into a message to us.'}catch(e){o.select();$('st').textContent='Select and copy the text below, then send it to us.'}};
 const F=[['g','Total guests',200],['k','Children (2 to 10)',12],['i','Infants (under 2)',6],['ev','Evening guests',200],['ad','Per adult, canapés and 3 courses (£)',75],['ch','Per child (£)',35],['ef','Evening food per person (£)',16],['fs','Starter choice fee per adult (£)',1.5],['fm','Main choice fee per adult (£)',2.5],['ro','Roast supplement per roast (£)',2]];
 for(const [id,label,val] of F){const l=el('label'),i=el('input');i.type='number';i.min=0;i.step='any';i.id=id;i.value=val;i.oninput=cost;l.append(el('span',label),i);$('e').append(l)}
 function cost(){const n=id=>Math.max(0,+$(id).value||0),a=Math.max(0,n('g')-n('k')-n('i'));
 const roasts=picked('Main').filter(x=>/^Roast (topside|gammon|pork|turkey)/i.test(x)).length;
-const base=a*n('ad')+n('k')*n('ch')+n('ev')*n('ef'),fees=a*[['Starter','fs'],['Main','fm']].reduce((s,[c,id])=>s+(num(c,0)>1?n(id):0),0),roast=Math.round(a*roasts/(num('Main',0)||1))*n('ro'),total=base+fees+roast;
+const base=a*n('ad')+n('k')*n('ch')+n('ev')*n('ef'),fees=a*[['Starter','fs'],['Main','fm']].reduce((s,[c,id])=>s+(picked(c).length>1?n(id):0),0),roast=Math.round(a*roasts/(picked('Main').length||1))*n('ro'),total=base+fees+roast;
 const gbp=x=>'£'+x.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
 $('r').replaceChildren(...[['Adults',a],['Base cost',gbp(base)],['Choice fees',gbp(fees)],['Roast supplement',gbp(roast)],['Per guest',gbp(n('g')?total/n('g'):0)],['Estimated total',gbp(total)]].map(([k,v])=>{const d=el('div');d.append(el('span',k),el('span',v));return d}))}
 $('c').addEventListener('change',cost);$('t').addEventListener('click',cost);
